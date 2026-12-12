@@ -29,7 +29,7 @@ Run these commands in a coding agent with that project open:
 
 Depending on the agent's UI, use `$speckit-memory-sync` or `$speckit-memory-read`
 instead. Skill registration for Codex and Claude, and command registration for
-Gemini, have been tested. The former `/speckit-memory` command has been removed.
+Gemini, have been tested.
 To update an existing installation, use the same repository path:
 `specify extension add /path/to/speckit-memory --dev --force`.
 

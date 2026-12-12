@@ -49,7 +49,7 @@ E00002、E00010、E00020 (tests/test_extension_integration.py)。
 
 テストは specs なし、100 plugin、privacy 拒否、ソース変更、リンク、競合パス、
 通常の保存エラーからの復元を対象とする。Codex / Claude / Gemini へ実際にインストールし、
-両コマンド・hook 登録と STRIDE 文書を含む CLI 保存・読み出し、旧 alias の除去を検証する。
+両コマンド・hook 登録と STRIDE 文書を含む CLI 保存・読み出しを検証する。
 E00021 (tests/test_memory.py)、E00020 (tests/test_extension_integration.py)。
 
 ## 制約と未確認事項

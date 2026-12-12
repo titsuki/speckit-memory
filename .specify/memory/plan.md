@@ -78,7 +78,7 @@ lock で同期同士を排他し、下書き中の source・memory・設定・pl
 ## 検証境界
 
 標準ライブラリの unittest で入力、provider、privacy、snapshot、保存を検証する。
-実 Spec Kit へのローカル導入と alias・hook の登録を Codex / Claude / Gemini で確認し、旧 alias の除去と read hook の登録も検証する。
+実 Spec Kit へのローカル導入と alias・hook の登録を Codex / Claude / Gemini で確認し、read hook の登録も検証する。
 生成する主張の正確性と実エージェントでの hook 実行は別途実プロジェクトで確認する。
 E00021 (tests/test_memory.py)、E00020 (tests/test_extension_integration.py)。
 
