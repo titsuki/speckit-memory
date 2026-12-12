@@ -36,7 +36,7 @@ def generate(request):
     rows = {category: [] for category in CATEGORIES}
     inventory, unparsed = [], []
     for source in sources:
-        citation = f'{source["id"]} ({source["path"]})'
+        citation = source["id"] if source["kind"] == "spec" else f'{source["id"]} ({source["path"]})'
         inventory.append(f'- {citation}: {"実装資料" if source["kind"] == "code" else "補足の意図（実装済みとは扱わない）"}')
         if source["kind"] != "code" or not source["path"].endswith(".py"):
             continue

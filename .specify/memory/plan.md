@@ -18,6 +18,11 @@ E00011 (pyproject.toml)、E00010 (extension.yml)、E00013 (scripts/speckit_memor
 4. `commit` が再検査し、生成領域を置換して根拠パス一覧を付ける。
    成功した run の context と draft は削除する。
 
+補足要件と実装状況は文書内で説明し、仕様資料のパス・リンクは残さない。
+`validate_spec_references` は下書きと手書き領域を含む最終文書を検査する。
+補足資料の根拠一覧は ID と説明のみ、コードの根拠一覧は相対パスを保持する。
+手書き領域に参照がある場合は保存を止め、利用者が修正する。
+
 E00016 (speckit_memory/core.py)、E00003 (commands/sync.md)、E00015 (speckit_memory/cli.py)。
 
 ## 読み出しフロー

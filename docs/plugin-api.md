@@ -135,7 +135,8 @@ import sys
 
 request = json.load(sys.stdin)
 source = request["sources"][0]
-content = f'# Source inventory\n\n- {source["id"]} ({source["path"]})\n'
+citation = source["id"] if source["kind"] == "spec" else f'{source["id"]} ({source["path"]})'
+content = f'# Source inventory\n\n- {citation}\n'
 json.dump({
     "schema_version": "2.0",
     "target": request["document"]["target"],
@@ -257,8 +258,12 @@ code before using them in design or implementation.
 
 Each source contains `id`, `path`, `kind`, and `content`; `kind` is either `code`
 or `spec`. IDs are references within a run. The writer appends a list of cited
-IDs and relative paths to each document, so evidence files remain traceable
-after the temporary context is deleted. The writer validates ID existence and
+IDs and relative paths for code. For specs, it appends only a supplementary-intent
+label, never a source path. Summarize any useful requirements and their
+implementation status in the document itself; memory must remain understandable
+without the original specs. Cite spec evidence by ID only. Specs file paths and
+links are rejected in drafts and final documents, including preserved handwritten
+text (which must be revised manually). The writer validates ID existence and
 eligibility; the agent checks whether the citations substantiate the claims.
 
 Do not modify the context, and use only the evidence it contains. Do not promote

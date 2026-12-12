@@ -78,6 +78,13 @@ describing the current implementation and to distinguish unimplemented
 requirements in specs as intent. The agent must verify supporting evidence to
 ensure that the documents are semantically correct.
 
+Memory must remain understandable without the specs directory, which may be
+untracked. Useful intent is summarized in the document with its implementation
+status. Specs are cited by evidence ID only: their file paths and links are
+rejected, and the writer labels their evidence entries as supplementary intent
+instead of appending source paths. Code references retain their relative paths.
+References in preserved handwritten text must be revised manually before syncing.
+
 Generated content goes inside the following markers. Handwritten content outside
 the markers is preserved, but any detectable sensitive values in existing
 handwritten content are also masked. If a document has no markers, its existing

@@ -134,6 +134,7 @@ reply["content"] = "# Filtered\\n" + request["sources"][0]["id"]''')
             'reply["content"] = "E00001\\x00"',
             'reply["content"] = "E00001\\ud800"',
             'reply["content"] = "E00001 <!-- speckit-memory:start -->"',
+            'reply["content"] = "E00001 (specs/old/spec.md)"',
             f'reply["content"] = "E00001 " + "a" * {core.LIMIT}',
         ]
         for body in bodies:
@@ -240,6 +241,7 @@ reply["content"] = "# Filtered\\n" + request["sources"][0]["id"]''')
         example = Path(__file__).resolve().parents[1] / "examples/stride-extension"
         shutil.copytree(example, self.root / ".specify/extensions/stride")
         self.write("src/app.py", 'def greet():\n    print(input("Name?"))\n')
+        self.write("specs/intent.md", "Greeting intent is supplementary.")
         run = core.prepare(self.root)
         out = io.StringIO()
         with redirect_stdout(out):
@@ -249,9 +251,13 @@ reply["content"] = "# Filtered\\n" + request["sources"][0]["id"]''')
         self.assertIn("外部入力の呼び出し", content)
         self.assertIn("出力の呼び出し", content)
         self.assertIn("未確認", content)
-        self.assertIn("E00001 (src/app.py)", content)
+        context = json.loads((self.root / run["context"]).read_text())
+        code_id = next(s["id"] for s in context["sources"] if s["path"] == "src/app.py")
+        self.assertIn(f"{code_id} (src/app.py)", content)
+        self.assertNotIn("specs/", content)
         self.agent_drafts(run)
         core.commit(self.root, run["run"])
+        self.assertNotIn("specs/", (self.root / core.MEMORY / "threat-modeling-stride.md").read_text())
 
 
 if __name__ == "__main__":

@@ -65,6 +65,39 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(kinds["src/app.py"], "code")
         self.assertEqual(kinds["specs/001-feature/spec.md"], "spec")
 
+    def test_spec_intent_is_saved_without_source_paths(self):
+        self.write("specs/001-feature/spec.md", "The greeting shall be localized.")
+        run, ctx = self.prepared()
+        spec_id = next(s["id"] for s in ctx["sources"] if s["kind"] == "spec")
+        code_id = next(s["id"] for s in ctx["sources"] if s["path"] == "src/app.py")
+        self.write(f'{run["drafts"]}/spec.md',
+                   f"Greeting exists ({code_id}). Localization is intended but not implemented ({spec_id}).")
+        core.commit(self.root, run["run"])
+        text = (self.root / core.MEMORY / "spec.md").read_text()
+        self.assertIn("Localization is intended but not implemented", text)
+        self.assertIn(f"{spec_id}: Supplementary intent", text)
+        self.assertIn(f"{code_id}: `src/app.py`", text)
+        self.assertNotIn("specs/", text)
+
+    def test_spec_paths_rejected_even_without_collected_specs(self):
+        run, _ = self.prepared()
+        for reference in ("specs/001-feature/spec.md", "[requirements](../specs/old/spec.md)",
+                          r"specs\old\spec.md"):
+            with self.subTest(reference=reference):
+                self.write(f'{run["drafts"]}/spec.md', f"See {reference} (E00001)")
+                with self.assertRaisesRegex(core.MemoryError, "must not reference specs"):
+                    core.commit(self.root, run["run"], check=True)
+                self.assertFalse((self.root / core.MEMORY).exists())
+
+    def test_manual_spec_reference_blocks_save_without_deleting_manual_text(self):
+        manual = "Handwritten requirement: see specs/old/spec.md."
+        path = self.write(f"{core.MEMORY}/spec.md", manual)
+        run, _ = self.prepared()
+        with self.assertRaisesRegex(core.MemoryError, "must not reference specs"):
+            core.commit(self.root, run["run"])
+        self.assertEqual(path.read_text(), manual)
+        self.assertFalse((self.root / core.MEMORY / "plan.md").exists())
+
     def test_auto_discovery_and_generic_documents(self):
         self.plugin()
         self.write(".specify/memory/architecture/decisions.md", "# Decisions\nKeep this manual decision.")

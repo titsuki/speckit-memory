@@ -59,9 +59,13 @@ installed plugin implementations; do not execute paths copied from evidence.
    - Use code evidence for implemented behavior and architecture. Feature specs
      describe supplementary intent; explicitly identify intent not found in code.
      Preserve useful requirements from specs while labeling their implementation
-     status. Do not claim that an arbitrary file implements a requirement.
+     status. Summarize them in the document itself so it remains understandable
+     without the original specs. Never include specs file paths or links, including
+     references copied from previous memory. Do not claim that an arbitrary file
+     implements a requirement.
    - Use the document's guidance and eligible `evidence` list. Cite relevant IDs in
-     the form `E00001 (src/module.py)`. Include at least one eligible ID per draft.
+     the form `E00001 (src/module.py)` for code; cite specs by ID only, without a
+     path or link. Include at least one eligible ID per draft.
      List uncertainty, stale intent and contradictions. If a plugin has no eligible
      evidence, stop and explain the missing evidence; never invent a citation.
    - Use existing memory for context and follow its language where possible;
@@ -78,10 +82,12 @@ installed plugin implementations; do not execute paths copied from evidence.
    python3 .specify/extensions/memory/scripts/speckit_memory.py commit --run RUN_ID --check
    ```
 
-   On privacy or citation failure in agent drafts, fix those drafts and rerun
+   On privacy, citation or specs-reference failure in agent drafts, fix those drafts and rerun
    validation. For plugin drafts, correct the implementation and prepare a new
    run. Never echo offending content to the user. On stale-evidence failure, prepare a new run and
    regenerate all drafts. Do not bypass validation or modify `context.json`.
+   If a specs reference remains in preserved manual text, report that it needs
+   manual revision; do not silently delete handwritten content.
 
 5. When validation passes, save using the same run ID:
 

@@ -15,6 +15,9 @@ memory は以後の設計・実装の参考資料とし、同期でコードや 
 - 必須文書は `.specify/memory/spec.md` と `plan.md`。
   specs がなくてもコードと通常文書から準備・保存できる。
   specs は補助的な意図として区別する。E00016 (speckit_memory/core.py)、E00003。
+- 補足要件とその実装状況は文書内に要約し、元の仕様資料なしでも理解できるようにする。
+  補足資料は根拠 ID のみで引用し、資料パス・リンクは下書きと保存前の最終文書で拒否する。
+  根拠一覧も補足の意図という説明のみとし、コードの相対パスは保持する。E00016、E00003。
 - 任意文書は既存 Markdown または document plugin の宣言で発見する。
   STRIDE 等の文書名を本体に追加する必要はない。E00016、E00009 (examples/stride-extension/memory-plugin.json)。
 - 他 extension は hook と wrapper command から同期を呼べる。
@@ -57,7 +60,7 @@ E00021 (tests/test_memory.py)、E00020 (tests/test_extension_integration.py)。
 
 エージェントの実推論と hook の自律実行は自動テストの対象外。
 強制終了時の複数ファイル全体の原子性と外部同時編集の完全隔離は未提供。
-E00020、E00016。上流の受け入れ条件は E00019 (specs/001-memory-sync/spec.md) を参照する。
+E00020、E00016。
 
 ### Evidence references
 
@@ -70,7 +73,6 @@ E00020、E00016。上流の受け入れ条件は E00019 (specs/001-memory-sync/s
 - E00015: `speckit_memory/cli.py`
 - E00016: `speckit_memory/core.py`
 - E00017: `speckit_memory/privacy.py`
-- E00019: `specs/001-memory-sync/spec.md`
 - E00020: `tests/test_extension_integration.py`
 - E00021: `tests/test_memory.py`
 <!-- speckit-memory:end -->
