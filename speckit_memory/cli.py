@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from .core import MemoryError, commit, config, discover, prepare, read_memory
+from .core import MemoryError, commit, config, discover, generate, prepare, read_memory
 from .privacy import Privacy
 
 
@@ -15,6 +15,8 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("prepare", help="Collect sanitized evidence and discover document plugins")
     sub.add_parser("plugins", help="Validate and list all discovered document providers")
+    generator = sub.add_parser("generate", help="Run plugin-owned generators against prepared sanitized evidence")
+    generator.add_argument("--run", required=True)
     reader = sub.add_parser("read", help="Read sanitized memory as development context without writing files")
     reader.add_argument("--document", action="append", help="Include this optional target (repeatable); spec.md and plan.md are always included")
     save = sub.add_parser("commit", help="Validate drafts and update managed memory regions")
@@ -29,6 +31,8 @@ def main(argv=None):
             result = prepare(root)
         elif args.action == "commit":
             result = commit(root, args.run, args.check)
+        elif args.action == "generate":
+            result = generate(root, args.run)
         elif args.action == "read":
             result = read_memory(root, args.document)
         else:

@@ -2,8 +2,8 @@ schema_version: "1.0"
 extension:
   id: memory
   name: Spec Kit Memory
-  version: "0.2.0"
-  description: Synchronize and read a privacy-filtered memory bank with declarative document plugins
+  version: "0.3.0"
+  description: Synchronize and read a privacy-filtered memory bank with plugin-owned document generation
 requires:
   speckit_version: ">=1.0.4,<2.0.0"
   tools:

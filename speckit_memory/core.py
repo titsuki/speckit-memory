@@ -1,4 +1,4 @@
-"""Versioned declarative plugins and a prepare / draft / commit pipeline."""
+"""Versioned document plugins and a prepare / generate / commit pipeline."""
 
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ def document_name(name: str, privacy: Privacy) -> str:
 
 
 def discover(root: Path, privacy: Privacy):
-    """JSON declarations are data, never imported or executed as code."""
+    """Validate declarations and fingerprint implementations without executing them."""
     targets = {name: {**meta, "plugin": "core", "sources": ["**/*"]} for name, meta in BUILTINS.items()}
     fingerprints = {}
     manifests = []
@@ -131,7 +131,7 @@ def discover(root: Path, privacy: Privacy):
     for item in sorted(manifests):
         path = guarded(root, item.relative_to(root).as_posix())
         doc = load_json(path)
-        if not isinstance(doc, dict) or set(doc) != {"schema_version", "id", "documents"} or doc.get("schema_version") != "1.0":
+        if not isinstance(doc, dict) or set(doc) != {"schema_version", "id", "documents"} or doc.get("schema_version") not in ("1.0", "2.0"):
             raise MemoryError("Invalid plugin envelope or unsupported plugin schema")
         pid = doc.get("id")
         if not isinstance(pid, str) or not re.fullmatch(r"[a-z0-9-]+", pid) or pid in ids or pid == "core" or not privacy.safe(pid):
@@ -142,19 +142,39 @@ def discover(root: Path, privacy: Privacy):
             raise MemoryError("A plugin must declare at least one document")
         fingerprints[pid] = digest(read_bytes(path))
         for entry in documents:
-            if not isinstance(entry, dict) or set(entry) - {"target", "instructions", "sources"} or not {"target", "instructions"} <= set(entry):
+            executable = doc["schema_version"] == "2.0"
+            required = {"target", "generator"} if executable else {"target", "instructions"}
+            allowed = required | {"instructions", "sources"}
+            if not isinstance(entry, dict) or set(entry) - allowed or not required <= set(entry):
                 raise MemoryError("Invalid document declaration")
             name = document_name(entry["target"], privacy)
             if name in targets:
                 raise MemoryError("Two providers claim the same memory document")
-            instruction = guarded(root, (path.parent / relative(entry["instructions"])).relative_to(root).as_posix())
-            guidance = privacy.clean(read_text(instruction))
+            guidance = ""
+            if "instructions" in entry:
+                instruction = guarded(root, (path.parent / relative(entry["instructions"])).relative_to(root).as_posix())
+                guidance = privacy.clean(read_text(instruction))
             sources = entry.get("sources", ["**/*"])
             if not isinstance(sources, list) or not sources or any(not isinstance(s, str) or not s or s.startswith("/") or ".." in s.split("/") or "\\" in s for s in sources):
                 raise MemoryError("Invalid plugin source globs")
             if any(not privacy.safe(s) for s in sources):
                 raise MemoryError("Plugin source globs contain private information")
             targets[name] = {"plugin": pid, "guidance": guidance, "sources": sources}
+            if executable:
+                generator = entry["generator"]
+                if (not isinstance(generator, dict) or set(generator) - {"path", "dependencies"}
+                        or "path" not in generator or not isinstance(generator.get("dependencies", []), list)):
+                    raise MemoryError("Invalid plugin generator declaration")
+                files = [generator["path"], *generator.get("dependencies", [])]
+                implementation = {}
+                for file in files:
+                    implementation_path = (path.parent / relative(file)).relative_to(root).as_posix()
+                    if not privacy.safe(implementation_path):
+                        raise MemoryError("Plugin implementation path contains private information")
+                    implementation[implementation_path] = digest(read_bytes(guarded(root, implementation_path)))
+                if not generator["path"].endswith(".py"):
+                    raise MemoryError("Plugin generator must be a Python script")
+                targets[name]["generator"] = {"path": next(iter(implementation)), "files": implementation}
     bank = guarded(root, MEMORY)
     if bank.exists():
         for path in sorted(bank.rglob("*.md")):
@@ -365,18 +385,65 @@ def prepare(root: Path):
         base.mkdir(parents=True, mode=0o700)
         (base / "drafts").mkdir(mode=0o700)
         atomic(base / "context.json", encoded(context))
-        return {"run": run, "context": f"{STATE}/runs/{run}/context.json", "drafts": f"{STATE}/runs/{run}/drafts", "documents": [d["target"] for d in context["documents"]], "skipped": context["skipped"]}
+        return {"run": run, "context": f"{STATE}/runs/{run}/context.json", "drafts": f"{STATE}/runs/{run}/drafts", "documents": [d["target"] for d in context["documents"]],
+                "plugin_documents": [d["target"] for d in context["documents"] if "generator" in d],
+                "agent_documents": [d["target"] for d in context["documents"] if "generator" not in d], "skipped": context["skipped"]}
+
+
+def current_run(root: Path, run: str):
+    if not re.fullmatch(r"[0-9a-f]{32}", run):
+        raise MemoryError("Invalid run ID")
+    base = guarded(root, f"{STATE}/runs/{run}")
+    stored = load_json(guarded(root, f"{STATE}/runs/{run}/context.json"), 32_000_000)
+    current, privacy = snapshot(root)
+    if stored != current:
+        raise MemoryError("Evidence, configuration, plugins or memory changed; prepare a new run")
+    return base, current, privacy
+
+
+def validate_draft(draft: str, doc, privacy: Privacy):
+    if not draft.strip() or len(draft.encode("utf-8")) > LIMIT or not privacy.safe(draft):
+        raise MemoryError("Empty draft, oversized content or privacy violation; no memory documents were written")
+    cited = set(re.findall(r"\bE\d{5}\b", draft))
+    if not cited or not cited <= set(doc["evidence"]):
+        raise MemoryError("Each draft must cite valid evidence IDs for that document")
+    merge("", draft)
+    return cited
+
+
+def generate(root: Path, run: str):
+    """Delegate executable documents to their owners; leave agent drafts alone."""
+    from .generators import invoke
+
+    with lock(root):
+        base, context, privacy = current_run(root, run)
+        outputs = []
+        for doc in context["documents"]:
+            if "generator" not in doc:
+                continue
+            if not doc["evidence"]:
+                raise MemoryError("Plugin has no eligible evidence; nothing was generated")
+            eligible = set(doc["evidence"])
+            payload = {"schema_version": "2.0", "plugin": doc["plugin"], "policy": context["policy"],
+                       "document": {key: doc[key] for key in ("target", "guidance", "existing", "evidence")},
+                       "sources": [source for source in context["sources"] if source["id"] in eligible]}
+            script = guarded(root, doc["generator"]["path"])
+            draft = invoke(script, payload)
+            validate_draft(draft, doc, privacy)
+            path = guarded(root, f"{STATE}/runs/{run}/drafts/{doc['target']}")
+            outputs.append((path, draft.encode("utf-8")))
+        # Trusted generators must still obey the same stale-evidence contract.
+        current_run(root, run)
+        for path, data in outputs:
+            guarded(root, path.relative_to(root).as_posix())
+            atomic(path, data)
+        return {"generated": [path.relative_to(base / "drafts").as_posix() for path, _ in outputs],
+                "agent_documents": [d["target"] for d in context["documents"] if "generator" not in d]}
 
 
 def commit(root: Path, run: str, check: bool = False):
-    if not re.fullmatch(r"[0-9a-f]{32}", run):
-        raise MemoryError("Invalid run ID")
     with lock(root):
-        base = guarded(root, f"{STATE}/runs/{run}")
-        stored = load_json(guarded(root, f"{STATE}/runs/{run}/context.json"), 32_000_000)
-        current, privacy = snapshot(root)
-        if stored != current:
-            raise MemoryError("Evidence, configuration, plugins or memory changed; prepare a new run")
+        base, current, privacy = current_run(root, run)
         drafts = guarded(root, f"{STATE}/runs/{run}/drafts")
         expected = {d["target"] for d in current["documents"]}
         actual = {p.relative_to(drafts).as_posix() for p in drafts.rglob("*") if p.is_file() or p.is_symlink()}
@@ -388,11 +455,7 @@ def commit(root: Path, run: str, check: bool = False):
             name = doc["target"]
             draft_path = guarded(root, f"{STATE}/runs/{run}/drafts/{name}")
             draft = read_text(draft_path)
-            if not draft.strip() or not privacy.safe(draft):
-                raise MemoryError("Empty draft or privacy violation; no memory documents were written")
-            cited = set(re.findall(r"\bE\d{5}\b", draft))
-            if not cited or not cited <= set(doc["evidence"]):
-                raise MemoryError("Each draft must cite valid evidence IDs for that document")
+            cited = validate_draft(draft, doc, privacy)
             path = guarded(root, f"{MEMORY}/{name}")
             original = read_bytes(path) if path.exists() else None
             references = "\n\n### Evidence references\n\n" + "\n".join(

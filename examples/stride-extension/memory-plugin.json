@@ -1,9 +1,10 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "id": "stride",
   "documents": [
     {
       "target": "threat-modeling-stride.md",
+      "generator": {"path": "scripts/generate.py"},
       "instructions": "instructions/stride.md",
       "sources": ["**/*"]
     }

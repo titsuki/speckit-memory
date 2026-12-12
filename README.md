@@ -91,24 +91,27 @@ Generated documentation and a list of supporting source file references
 
 ## Adding optional documents through plugins
 
-Other extensions can integrate by including `memory-plugin.json` and a document
-instruction file in their own root directory. No document registration or changes
-to the core extension are needed.
+Other extensions can own document generation by including `memory-plugin.json`
+and a Python generator in their root directory. The core calls the plugin with
+sanitized evidence, validates its returned Markdown, and saves it through the
+common writer. No changes to the core extension are needed.
 
 ```text
 .specify/extensions/stride/
 ├── extension.yml
 ├── memory-plugin.json
-└── instructions/stride.md
+├── instructions/stride.md
+└── scripts/generate.py
 ```
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "id": "stride",
   "documents": [
     {
       "target": "threat-modeling-stride.md",
+      "generator": {"path": "scripts/generate.py"},
       "instructions": "instructions/stride.md",
       "sources": ["**/*"]
     }
@@ -117,12 +120,23 @@ to the core extension are needed.
 ```
 
 For project-local registrations, place manifests in
-`.specify/memory-plugins/*.json`. Instruction file paths are relative to the
-directory containing each JSON manifest.
+`.specify/memory-plugins/*.json`. Generator, dependency and instruction file paths
+are relative to the directory containing each JSON manifest. API 2.0 requires a
+generator; instructions are optional. Existing API 1.0 plugins continue to use
+agent generation from their required instruction files.
+
+Each generator reads one UTF-8 JSON request from stdin and writes one JSON
+response containing `schema_version`, `target` and Markdown `content` to stdout.
+The request includes only the document's eligible, masked sources, previous
+content and guidance. Add imported local modules and templates to the generator's
+`dependencies` array so changes invalidate existing runs. The
+[Plugin API](docs/plugin-api.md) describes the full protocol.
 
 The [working STRIDE extension example](examples/stride-extension/) calls
 `speckit.memory.sync` from an `after_plan` hook to update the entire memory bank,
-including the STRIDE document.
+including the STRIDE document. Its plugin-owned implementation extracts Python
+call sites as review points and produces a STRIDE table with explicit unknowns;
+it does not infer vulnerabilities or effective mitigations from call names alone.
 
 ```bash
 specify extension add /path/to/speckit-memory/examples/stride-extension --dev
@@ -135,9 +149,9 @@ the machine-readable definition.
 
 ## Handling sensitive information
 
-Synchronization has three stages: local collection, agent drafting, and
-validation before saving. The agent is instructed to read only the masked
-material produced by collection.
+Synchronization collects local material, runs plugin generators, drafts the
+remaining documents with the agent, and validates everything before saving. The
+agent and generators are instructed to use only masked material from collection.
 
 - Excludes `.env` files, authentication files, private keys, logs, hidden
   directories, build output, and similar sources. In Git repositories, uses
@@ -148,8 +162,15 @@ material produced by collection.
   user's username and hostname, among other values.
 - Rechecks generated content and final documents. Nothing is saved if validation
   fails, targets are missing, evidence IDs are fabricated, or sources have changed.
-- Reads plugins as declarative data without importing Python code or running
-  external commands. Plugins cannot disable collection, exclusions, or validation.
+- Discovers plugins without executing them. The explicit `generate` stage runs
+  API 2.0 implementations as child processes with filtered input; all returned
+  drafts pass the same privacy, path and evidence checks.
+
+API 2.0 generator code must be trusted. Child processes run with the user's OS
+permissions; they are not sandboxed against filesystem or network access. They
+must not read raw project files, bypass filtering or write memory directly. The
+core uses an empty temporary working directory, forwards only a standard `PATH`,
+and does not relay plugin stderr or invalid responses to the user.
 
 Regular expressions cannot reliably identify every person's name in arbitrary
 prose or every custom identifier. Use additional exclusions and exact-match
@@ -172,21 +193,22 @@ redact_literals = ["name to redact", "unique account identifier", "environment-s
 
 Arrays from shared and local settings are combined. The collector does not
 enumerate all environment variables, read Git remotes or user configuration, or
-send data over the network. If you use a cloud-based agent, that agent receives
-the masked material.
+send data over the network. Plugin implementations must follow the same input
+contract. If you use a cloud-based agent, that agent receives the masked material.
 
 ## CLI and operational limits
 
-The CLI collects material, validates it, and writes files. The coding agent
-handles summarization and design reasoning according to the slash command
-instructions; the CLI does not infer or generate documentation on its own.
+The CLI collects material, invokes plugin-owned generation, validates drafts and
+writes files. The coding agent handles the required documents, generic documents
+and API 1.0 plugins. API 2.0 plugins implement their own generation logic.
 
 ```bash
 python3 .specify/extensions/memory/scripts/speckit_memory.py read
 # Read selected optional documents (also includes the two required documents)
 python3 .specify/extensions/memory/scripts/speckit_memory.py read --document threat-modeling-stride.md
 python3 .specify/extensions/memory/scripts/speckit_memory.py prepare
-# Read the returned context and create drafts for every target under drafts/
+python3 .specify/extensions/memory/scripts/speckit_memory.py generate --run RUN_ID
+# Read context and create only the returned agent_documents under drafts/
 python3 .specify/extensions/memory/scripts/speckit_memory.py commit --run RUN_ID --check
 python3 .specify/extensions/memory/scripts/speckit_memory.py commit --run RUN_ID
 ```
@@ -205,6 +227,12 @@ to narrow the scope. Without Git, collection falls back to ordinary directory
 traversal: `.gitignore` rules are not applied, but built-in exclusions and
 `exclude` settings still apply. Symbolic links are rejected for both input and
 output.
+
+Plugin generation has a 60-second timeout per document. Returned Markdown is
+limited to 256 KB and the JSON response to about 1.54 MB. Generator scripts and
+declared dependency files also have the 256 KB per-file limit. Generator failures
+stop the workflow without falling back to agent generation. Changes to declared
+implementations invalidate prepared runs just like changes to source evidence.
 
 The `read` command allows up to 256 KB per document and 8 MB in total. Select
 fewer documents if these limits are exceeded. It creates no temporary state and
@@ -225,9 +253,9 @@ python3 -m unittest discover -s tests -v
 
 The tests run with the Python standard library only. If Spec Kit is on `PATH`,
 they also verify actual local installation for Codex, Claude, and Gemini;
-registration of both commands and hooks; STRIDE discovery; and CLI saving and
-reading without a `specs/` directory. Actual agent reasoning and automatic hook
-execution are outside the scope of these tests.
+registration of both commands and hooks; STRIDE discovery and plugin generation;
+and CLI saving and reading without a `specs/` directory. Actual agent reasoning
+and automatic hook execution are outside the scope of these tests.
 
 Design reference: [Spec Kit Extension API](https://github.github.com/spec-kit/extensions/api.html).
 The current state, derived from code rather than documentation, is summarized in

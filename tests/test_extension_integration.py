@@ -106,8 +106,15 @@ hooks:
                 self.assertEqual(len(missing["missing"]), 3)
                 prepared = json.loads(run(sys.executable, runtime, "prepare"))
                 self.assertEqual(set(prepared["documents"]), {"spec.md", "plan.md", "threat-modeling-stride.md"})
+                generated = json.loads(run(sys.executable, runtime, "generate", "--run", prepared["run"]))
+                self.assertEqual(generated["generated"], ["threat-modeling-stride.md"])
+                self.assertEqual(set(generated["agent_documents"]), {"spec.md", "plan.md"})
+                plugin_draft = root / prepared["drafts"] / "threat-modeling-stride.md"
+                self.assertIn("STRIDE threat model", plugin_draft.read_text())
                 context = json.loads((root / prepared["context"]).read_text())
                 for doc in context["documents"]:
+                    if doc["target"] not in generated["agent_documents"]:
+                        continue
                     path = root / prepared["drafts"] / doc["target"]
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text("# Observed behavior\n\nGreeting " + doc["evidence"][0])
