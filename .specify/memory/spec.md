@@ -40,9 +40,10 @@ E00010 (extension.yml)、E00002 (commands/read.md)、E00016。
 不足は必須と任意を区別して報告する。memory だけの環境でも利用できる。
 E00016 (speckit_memory/core.py)、E00021 (tests/test_memory.py)。
 
-開始前の自動読み出し hook は本体には登録せず、利用側 extension が
-before_plan / before_implement から呼べる。読み出しは鮮度を検証する処理ではなく、
-後続の設計・実装で現在のコードと照合する。
+本体は before_plan / before_implement に自動読み出し hook を登録し、設計・実装前に
+memory を読み込む。利用側の .specify/extensions.yml で各 hook の enabled を false に
+すると無効化できる。手動コマンドによる読み込み・再読み込みも利用できる。
+読み出しは鮮度を検証する処理ではなく、後続の設計・実装で現在のコードと照合する。
 E00002、E00010、E00020 (tests/test_extension_integration.py)。
 
 ## 品質と検証

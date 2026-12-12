@@ -4,7 +4,8 @@
 ## 構成と依存
 
 Python 3.11 以上の標準ライブラリのみを利用する。
-Spec Kit extension は正式 command、alias、after_implement hook を宣言する。
+Spec Kit extension は正式 command、alias、before_plan / before_implement の
+read hook と after_implement の sync hook を宣言する。
 インストール先の script は同梱 package を import するため、追加の pip 導入は不要。
 E00011 (pyproject.toml)、E00010 (extension.yml)、E00013 (scripts/speckit_memory.py)。
 
@@ -40,7 +41,9 @@ plugin 変更、パス不正、リンク、非 UTF-8、サイズ超過は出力�
 E00002 (commands/read.md)、E00016。
 
 正式名は speckit.memory.read と speckit.memory.sync。利用者の実行名は
-/speckit-memory-read と /speckit-memory-sync。開始前 hook は利用側で登録する。
+/speckit-memory-read と /speckit-memory-sync。本体が before_plan / before_implement に
+read を登録し、呼び出し元の処理を続ける前に読み込みを完了する。
+利用側の .specify/extensions.yml で各 hook の enabled を false にすると無効化できる。
 E00010 (extension.yml)、E00004 (docs/plugin-api.md)。
 
 ## Provider インタフェース

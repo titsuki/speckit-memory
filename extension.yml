@@ -23,6 +23,14 @@ provides:
       aliases:
         - speckit-memory-read
 hooks:
+  before_plan:
+    command: speckit.memory.read
+    optional: false
+    description: Load memory as reference before planning
+  before_implement:
+    command: speckit.memory.read
+    optional: false
+    description: Load memory as reference before implementation
   after_implement:
     command: speckit.memory.sync
     optional: false

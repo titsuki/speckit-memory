@@ -33,15 +33,18 @@ Gemini, have been tested.
 To update an existing installation, use the same repository path:
 `specify extension add /path/to/speckit-memory --dev --force`.
 
-A synchronization hook is also registered for `after_implement`. To disable
-automatic execution, set that hook's `enabled` field to `false` in the target
-project's `.specify/extensions.yml`. Neither registration nor synchronization
-modifies `constitution.md`.
+Reading hooks are registered for `before_plan` and `before_implement`, and a
+synchronization hook is registered for `after_implement`. To disable automatic
+execution of a hook, set its `enabled` field to `false` in the target project's
+`.specify/extensions.yml`. Registration, reading, and synchronization do not
+modify `constitution.md`.
 
 ## Reading knowledge during development
 
-Run `/speckit-memory-read` at the start of a development session or before design
-and implementation work.
+Memory is automatically loaded before Spec Kit planning and implementation
+through the `before_plan` and `before_implement` hooks. You can also run
+`/speckit-memory-read` at the start of a development session, during work outside
+these hooks, or to reload updated memory.
 
 ```text
 /speckit-memory-read
@@ -59,9 +62,9 @@ the memory bank is up to date.
 
 By default, all documents are read. To select specific optional documents, use a
 command such as `/speckit-memory-read threat-modeling-stride.md`. `spec.md` and
-`plan.md` are always included. No automatic pre-task hook is registered; other
-extensions can call `speckit.memory.read` from `before_plan` or
-`before_implement`.
+`plan.md` are always included. The automatic hooks read all documents. Other
+extensions can also call the canonical command `speckit.memory.read`; the core
+already registers it for `before_plan` and `before_implement`.
 
 ## Documents updated
 

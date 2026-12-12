@@ -1,6 +1,7 @@
 """Optional real Spec Kit smoke tests. No coding agent or network is invoked."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -11,7 +12,23 @@ from pathlib import Path
 
 @unittest.skipUnless(shutil.which("specify"), "Spec Kit CLI is not installed")
 class ExtensionIntegrationTests(unittest.TestCase):
-    def test_upgrade_removes_old_alias_and_registers_read_hook(self):
+    def assert_memory_hooks(self, root):
+        hooks = (root / ".specify/extensions.yml").read_text()
+        for event, command in (
+            ("before_plan", "speckit.memory.read"),
+            ("before_implement", "speckit.memory.read"),
+            ("after_implement", "speckit.memory.sync"),
+        ):
+            with self.subTest(event=event):
+                block = re.search(rf"(?ms)^  {event}:\n(.*?)(?=^  \w+:|^\S|\Z)", hooks)
+                self.assertIsNotNone(block, hooks)
+                entry = block.group(1)
+                self.assertIn("extension: memory", entry)
+                self.assertEqual(entry.count(f"command: {command}\n"), 1, entry)
+                self.assertIn("enabled: true", entry)
+                self.assertIn("optional: false", entry)
+
+    def test_upgrade_removes_old_alias_and_registers_memory_hooks(self):
         repo = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
@@ -48,26 +65,7 @@ provides:
             self.assertTrue((root / ".agents/skills/speckit-memory-sync/SKILL.md").is_file())
             self.assertTrue((root / ".agents/skills/speckit-memory-read/SKILL.md").is_file())
 
-            reader = base / "reader-extension"
-            reader.mkdir()
-            (reader / "extension.yml").write_text('''schema_version: "1.0"
-extension:
-  id: reader
-  name: Memory Read Hook
-  version: "0.1.0"
-  description: Load memory before planning
-requires:
-  speckit_version: ">=1.0.4,<2.0.0"
-provides: {}
-hooks:
-  before_plan:
-    command: speckit.memory.read
-    optional: false
-''')
-            run("specify", "extension", "add", str(reader), "--dev")
-            hooks = (root / ".specify/extensions.yml").read_text()
-            self.assertIn("before_plan:", hooks)
-            self.assertIn("command: speckit.memory.read", hooks)
+            self.assert_memory_hooks(root)
 
     def test_install_alias_hooks_plugin_and_code_only_commit(self):
         repo = Path(__file__).resolve().parents[1]
@@ -95,9 +93,8 @@ hooks:
                     self.assertTrue(any(p.parent.name == "speckit-memory-read" for p in skills))
                     self.assertFalse(any(p.parent.name == "speckit-memory" for p in skills))
                 hooks = (root / ".specify/extensions.yml").read_text()
-                self.assertIn("after_implement:", hooks)
+                self.assert_memory_hooks(root)
                 self.assertIn("after_plan:", hooks)
-                self.assertIn("command: speckit.memory.sync", hooks)
                 self.assertIn("command: speckit.stride.refresh", hooks)
                 (root / "app.py").write_text('def greet():\n    return "Hello"\n')
                 runtime = str(root / ".specify/extensions/memory/scripts/speckit_memory.py")

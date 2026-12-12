@@ -190,12 +190,12 @@ feature-command hooks again. Avoid relying on `priority` to order multiple
 hooks: current Spec Kit command templates use YAML order, while the Python
 HookExecutor uses priority order.
 
-Extensions that need to consult memory before implementation can call the
-canonical command `speckit.memory.read` from `before_plan` / `before_implement`
-hooks. The user-facing commands are `/speckit-memory-read` for reading and
-`/speckit-memory-sync` for synchronization. The core does not automatically
-register pre-task hooks. Even a hook-only extension needs `provides: {}` in its
-manifest when using Spec Kit 1.0.4.
+The core registers the canonical command `speckit.memory.read` for both
+`before_plan` and `before_implement`, loading memory before planning and
+implementation automatically. These hooks are declared in the core manifest as
+follows; consuming extensions do not need to register them again. The user-facing
+commands remain `/speckit-memory-read` for reading and `/speckit-memory-sync` for
+synchronization.
 
 ```yaml
 hooks:
@@ -208,10 +208,13 @@ hooks:
 ```
 
 Read loads the returned content as reference material in the same session and
-returns to the caller. Extensions registering pre-task hooks may also use a
-wrapper to check that memory is installed, as in the synchronization example.
-There is no need to modify `constitution.md` or update consuming code whenever a
-document is added.
+returns to the caller. Set a hook's `enabled` field to `false` in the target
+project's `.specify/extensions.yml` to disable automatic reading at that stage.
+Extensions calling read from other hooks may also use a wrapper to check that
+memory is installed, as in the synchronization example. Even a hook-only
+extension needs `provides: {}` in its manifest when using Spec Kit 1.0.4. There is
+no need to modify `constitution.md` or update consuming code whenever a document
+is added.
 
 ## Read contract
 
