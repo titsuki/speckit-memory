@@ -261,3 +261,8 @@ Design reference: [Spec Kit Extension API](https://github.github.com/spec-kit/ex
 The current state, derived from code rather than documentation, is summarized in
 the [memory spec](.specify/memory/spec.md) and
 [memory plan](.specify/memory/plan.md).
+
+## License
+
+This project is licensed under the Apache License, Version 2.0.
+See [LICENSE](LICENSE) for the full license text.
