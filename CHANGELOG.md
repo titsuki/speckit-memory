@@ -1,3 +1,11 @@
+# New in 2.0.3:
+
+This release is identical to 2.0.2 in functionality and behavior. It only corrects
+the outdated 0.3.0 version in the extension manifest, Python package metadata, and
+runtime version to 2.0.3, including the version displayed by Spec Kit.
+
+https://github.com/titsuki/speckit-memory/tree/2.0.3
+
 # New in 2.0.2:
 
 + Improvements:
