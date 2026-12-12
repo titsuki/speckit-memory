@@ -1,7 +1,7 @@
 # New in 2.0.0:
 
 + Improvements:
-    + Preserve API 1.0 compatibility while routing API 2.0 document generation to plugin-owned implementations. [482aa39]
+    + [NON-BREAKING API CHANGE] Delegate API 2.0 document generation to plugins. [482aa39]
     + Translate the Plugin API documentation to English. [43bb42a]
 + Removals:
     + None.
@@ -12,6 +12,11 @@
     + License the project under Apache License 2.0 and include the license in Python distributions and the standalone STRIDE example. [6bcf730]
 + Fixes:
     + None.
+
+Version 2.0.0 is backward compatible with 1.0.0 for document plugins. Existing API
+1.0 manifests and instruction files continue to work unchanged with agent-based
+generation. Plugin-owned generation is opt-in through `schema_version` set to
+`"2.0"`.
 
 https://github.com/titsuki/speckit-memory/tree/2.0.0
 
