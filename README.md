@@ -1,89 +1,99 @@
 # Spec Kit Memory
 
-コードを主な根拠として `.specify/memory/` の要件・設計・任意文書を更新する
-Spec Kit extension です。`specs/` は補助資料で、無くても動きます。
-memory bank は以後の設計・実装で参照する資料です。
+A Spec Kit extension that updates requirements, design, and optional documents in
+`.specify/memory/`, using code as the primary source of evidence. The `specs/`
+directory provides supporting material and is not required. The memory bank
+serves as reference material for subsequent design and implementation work.
 
-## 導入と実行
+## Installation and usage
 
-Python 3.11 以上、Spec Kit 1.0.4 以上・2.0 未満が必要です。
-同期するプロジェクトのルートで、このリポジトリのローカルパスを指定します。
+Requires Python 3.11 or later and Spec Kit 1.0.4 or later, below 2.0.
+From the root of the project you want to synchronize, specify the local path to
+this repository:
 
 ```bash
 specify extension add /path/to/speckit-memory --dev
 ```
 
-そのプロジェクトを開いたコーディングエージェントで実行します。
+Run these commands in a coding agent with that project open:
 
 ```text
 /speckit-memory-sync
 /speckit-memory-read
 ```
 
-| コマンド | 正式名 | 処理 |
+| Command | Canonical name | Action |
 | --- | --- | --- |
-| `/speckit-memory-sync` | `speckit.memory.sync` | コード／specs から memory bank を更新 |
-| `/speckit-memory-read` | `speckit.memory.read` | memory bank をマスキングして現在の開発セッションに読み込む |
+| `/speckit-memory-sync` | `speckit.memory.sync` | Update the memory bank from code and specs |
+| `/speckit-memory-read` | `speckit.memory.read` | Load the memory bank into the current development session with sensitive information masked |
 
-エージェントの UI によっては `$speckit-memory-sync` / `$speckit-memory-read` と入力します。
-Codex / Claude の skills と Gemini の commands 登録をテスト済みです。
-旧 `/speckit-memory` は廃止しました。既に導入済みのプロジェクトでは、同じパスから
-`specify extension add /path/to/speckit-memory --dev --force` で更新します。
+Depending on the agent's UI, use `$speckit-memory-sync` or `$speckit-memory-read`
+instead. Skill registration for Codex and Claude, and command registration for
+Gemini, have been tested. The former `/speckit-memory` command has been removed.
+To update an existing installation, use the same repository path:
+`specify extension add /path/to/speckit-memory --dev --force`.
 
-`after_implement` にも同期 hook が登録されます。自動実行が不要なら、対象プロジェクトの
-`.specify/extensions.yml` で、その hook の `enabled` を `false` にします。
-`constitution.md` は登録時も同期時も変更しません。
+A synchronization hook is also registered for `after_implement`. To disable
+automatic execution, set that hook's `enabled` field to `false` in the target
+project's `.specify/extensions.yml`. Neither registration nor synchronization
+modifies `constitution.md`.
 
-## 開発で知識を読み出す
+## Reading knowledge during development
 
-開発セッションの開始時や設計・実装の前に `/speckit-memory-read` を実行します。
+Run `/speckit-memory-read` at the start of a development session or before design
+and implementation work.
 
 ```text
 /speckit-memory-read
-  → 必須文書＋プラグイン文書＋既存の任意 Markdown を検出
-  → 内容をマスキングして、現在のエージェントの文脈に読み込む
-  → 関連する要件・設計・制約を把握
-  → 続く設計・実装で現在のコードと照合して利用
+  → Discover required documents, plugin documents, and existing optional Markdown files
+  → Mask sensitive information and load the content into the current agent's context
+  → Identify relevant requirements, design decisions, and constraints
+  → Use them in subsequent design and implementation, checking against the current code
 ```
 
-読み出しは memory やコードを書き換えず、コード収集や同期も実行しません。
-memory だけのプロジェクトでも実行できます。不足文書は必須／任意を区別して報告し、
-未作成の知識を補完しません。新しいセッションでは必要に応じて再実行してください。
-読み出しただけでは memory の最新性を保証しません。
+Reading does not modify memory or code, collect code, or run synchronization.
+It also works in projects that contain only memory documents. Missing documents
+are reported as required or optional; missing knowledge is not invented. Run the
+command again in a new session as needed. Reading alone does not guarantee that
+the memory bank is up to date.
 
-既定では全文書を読みます。任意文書を絞る場合は、例えば
-`/speckit-memory-read threat-modeling-stride.md` のように指定できます。
-spec.md と plan.md は常に対象です。自動の開始前 hook は登録せず、他 extension が
-`before_plan` / `before_implement` から `speckit.memory.read` を呼べます。
+By default, all documents are read. To select specific optional documents, use a
+command such as `/speckit-memory-read threat-modeling-stride.md`. `spec.md` and
+`plan.md` are always included. No automatic pre-task hook is registered; other
+extensions can call `speckit.memory.read` from `before_plan` or
+`before_implement`.
 
-## 更新される文書
+## Documents updated
 
-| 文書 | 扱い |
+| Document | Behavior |
 | --- | --- |
-| `.specify/memory/spec.md` | 必須。実装済みの振る舞い・要件と、specs にのみある意図を区別 |
-| `.specify/memory/plan.md` | 必須。実装された構成・インタフェース・処理・テスト |
-| `.specify/memory/**/*.md` | 既存の任意文書を目的・見出しに沿って更新 |
-| プラグインの `target` | 未作成でも自動的に同期対象に追加 |
-| `constitution.md` | 対象外。どの階層でも書き換えを禁止 |
+| `.specify/memory/spec.md` | Required. Distinguishes implemented behavior and requirements from intent found only in specs |
+| `.specify/memory/plan.md` | Required. Describes the implemented architecture, interfaces, processing, and tests |
+| `.specify/memory/**/*.md` | Updates existing optional documents according to their purpose and headings |
+| Plugin `target` | Automatically added to the synchronization targets, even if the document does not exist yet |
+| `constitution.md` | Excluded. Must never be modified at any directory level |
 
-コードと specs が矛盾する場合、現在の実装の説明にはコードを優先し、
-specs の未実装要件は未実装の意図として区別するようエージェントに指示します。
-文書の意味的な正しさにはエージェントによる根拠の確認が必要です。
+When code and specs conflict, the agent is instructed to prioritize code when
+describing the current implementation and to distinguish unimplemented
+requirements in specs as intent. The agent must verify supporting evidence to
+ensure that the documents are semantically correct.
 
-生成部分は次のマーカーの内側です。マーカーの外の手書きは保持します。
-ただし既存の手書きに検出可能な機密情報がある場合、その値もマスキングします。
-マーカーがない文書は既存内容を手書きとして残し、生成部分を追記します。
+Generated content goes inside the following markers. Handwritten content outside
+the markers is preserved, but any detectable sensitive values in existing
+handwritten content are also masked. If a document has no markers, its existing
+content is preserved as handwritten text and a generated section is appended.
 
 ```markdown
 <!-- speckit-memory:start -->
-生成された文書と、根拠ファイルの参照一覧
+Generated documentation and a list of supporting source file references
 <!-- speckit-memory:end -->
 ```
 
-## 任意文書をプラグインで追加する
+## Adding optional documents through plugins
 
-他の extension は、自身のルートに `memory-plugin.json` と文書用の指示ファイルを
-同梱するだけで対応できます。本体への文書名登録や本体の更新は不要です。
+Other extensions can integrate by including `memory-plugin.json` and a document
+instruction file in their own root directory. No document registration or changes
+to the core extension are needed.
 
 ```text
 .specify/extensions/stride/
@@ -106,98 +116,120 @@ specs の未実装要件は未実装の意図として区別するようエー�
 }
 ```
 
-プロジェクト内で独自に登録する場合は `.specify/memory-plugins/*.json` に配置します。
-指示ファイルは各 JSON のディレクトリからの相対パスです。
+For project-local registrations, place manifests in
+`.specify/memory-plugins/*.json`. Instruction file paths are relative to the
+directory containing each JSON manifest.
 
-[STRIDE 拡張の動く例](examples/stride-extension/) は `after_plan` hook から
-`speckit.memory.sync` を呼び、STRIDE 文書を含む bank 全体を更新します。
+The [working STRIDE extension example](examples/stride-extension/) calls
+`speckit.memory.sync` from an `after_plan` hook to update the entire memory bank,
+including the STRIDE document.
 
 ```bash
 specify extension add /path/to/speckit-memory/examples/stride-extension --dev
 python3 .specify/extensions/memory/scripts/speckit_memory.py plugins
 ```
 
-インタフェース、hook の書き方、互換性の規則は [プラグイン API](docs/plugin-api.md)、
-機械可読の定義は [JSON Schema](schemas/memory-plugin.schema.json) を参照してください。
+See the [Plugin API](docs/plugin-api.md) for interfaces, hook configuration, and
+compatibility rules, and the [JSON Schema](schemas/memory-plugin.schema.json) for
+the machine-readable definition.
 
-## 機密情報の取り扱い
+## Handling sensitive information
 
-同期処理は、ローカル収集 → エージェントによる下書き → 保存前検査に分かれています。
-エージェントには収集後のマスキング済み資料だけを読ませます。
+Synchronization has three stages: local collection, agent drafting, and
+validation before saving. The agent is instructed to read only the masked
+material produced by collection.
 
-- `.env`、認証ファイル、秘密鍵、ログ、隠しディレクトリ、ビルド出力などを除外。
-  Git リポジトリでは `git ls-files` を使い、未追跡の Git ignore 対象も除外。
-- 既知のキー形式、認証値、アカウント等の代入行、メール、一般的な電話番号、URL、
-  一部のドメイン、IP、ローカル絶対パス、実行ユーザー名・ホスト名などをマスキング。
-- 生成結果と最終文書を再検査。違反、対象不足、架空の根拠 ID、ソース変更があれば保存しない。
-- プラグインは宣言データとして読み、Python import や外部コマンドを実行しない。
-  プラグインは収集・除外・検査を無効化できない。
+- Excludes `.env` files, authentication files, private keys, logs, hidden
+  directories, build output, and similar sources. In Git repositories, uses
+  `git ls-files` and also excludes untracked files covered by Git ignore rules.
+- Masks known key formats, authentication values, assignment lines containing
+  account details and similar information, email addresses, common phone number
+  formats, URLs, some domains, IP addresses, local absolute paths, and the current
+  user's username and hostname, among other values.
+- Rechecks generated content and final documents. Nothing is saved if validation
+  fails, targets are missing, evidence IDs are fabricated, or sources have changed.
+- Reads plugins as declarative data without importing Python code or running
+  external commands. Plugins cannot disable collection, exclusions, or validation.
 
-任意の自然文の人名や独自の識別子を、正規表現だけで完全に判別することはできません。
-プロジェクト固有の情報は追加除外と完全一致マスキングで指定し、下書きでも確認します。
-フィルタは保守的なので、一般的な URL や長い識別子なども伏せる場合があります。
+Regular expressions cannot reliably identify every person's name in arbitrary
+prose or every custom identifier. Use additional exclusions and exact-match
+masking for project-specific information, and review drafts as well. The filters
+are conservative and may also mask ordinary URLs or long identifiers.
 
-共有設定は `.specify/memory-sync.toml` に置けます。
+Shared settings can be placed in `.specify/memory-sync.toml`:
 
 ```toml
 exclude = ["fixtures/**", "deploy/**", "*.tfvars", "**/*.tfvars"]
 ```
 
-秘密の文字列は `.specify/memory-sync/local.toml` のみに置きます。
-初回の `prepare` で、このディレクトリを Git ignore にする `.gitignore` が作られます。
-先に手でディレクトリを作る場合は、ignore の設定も行ってください。
+Store sensitive literal values only in `.specify/memory-sync/local.toml`. The
+first `prepare` run creates a `.gitignore` that excludes this directory from Git.
+If you create the directory manually beforehand, configure Git to ignore it too.
 
 ```toml
-redact_literals = ["伏せたい人名", "固有のアカウント識別子", "環境固有の接続先"]
+redact_literals = ["name to redact", "unique account identifier", "environment-specific endpoint"]
 ```
 
-配列は共有設定とローカル設定を結合します。環境変数の全列挙、Git の remote や
-ユーザー設定の読み取り、収集プログラムからのネットワーク送信は行いません。
-エージェントがクラウド型の場合は、そのエージェントにマスキング済み資料が渡ります。
+Arrays from shared and local settings are combined. The collector does not
+enumerate all environment variables, read Git remotes or user configuration, or
+send data over the network. If you use a cloud-based agent, that agent receives
+the masked material.
 
-## CLI と処理上の制約
+## CLI and operational limits
 
-CLI は資料収集と検査・書き込みを担当します。要約・設計の推論は slash command の
-指示に従うコーディングエージェントが担当し、CLI 単独で文書を推論生成しません。
+The CLI collects material, validates it, and writes files. The coding agent
+handles summarization and design reasoning according to the slash command
+instructions; the CLI does not infer or generate documentation on its own.
 
 ```bash
 python3 .specify/extensions/memory/scripts/speckit_memory.py read
-# 任意文書を選択して読む場合（必須 2 文書も含む）
+# Read selected optional documents (also includes the two required documents)
 python3 .specify/extensions/memory/scripts/speckit_memory.py read --document threat-modeling-stride.md
 python3 .specify/extensions/memory/scripts/speckit_memory.py prepare
-# 返された context を読み、drafts/ 以下へ全 target の下書きを作成
+# Read the returned context and create drafts for every target under drafts/
 python3 .specify/extensions/memory/scripts/speckit_memory.py commit --run RUN_ID --check
 python3 .specify/extensions/memory/scripts/speckit_memory.py commit --run RUN_ID
 ```
 
-`--root` はサブコマンドの前に指定できます。`--check` は memory を更新しません。
-実行状態は `.specify/memory-sync/` 内に保存され、成功した run は削除されます。
-失敗・中断した run は、必要な確認後にその `runs/RUN_ID/` を削除できます。
-同時同期を lock で拒否します。プロセス異常終了で lock が残った場合は、
-同期中の処理がないことを確認して `.specify/memory-sync/lock` を削除してください。
+Place `--root` before the subcommand. `--check` does not update memory. Run state
+is stored in `.specify/memory-sync/`, and successful runs are removed. After
+reviewing a failed or interrupted run, you can delete its `runs/RUN_ID/`
+directory. A lock prevents concurrent synchronization. If a process exits
+abnormally and leaves a lock behind, confirm that no synchronization is running
+before deleting `.specify/memory-sync/lock`.
 
-UTF-8 テキストのみを扱います。1 ファイル 256 KB、収集ソース合計 8 MB、
-context 32 MB が上限です。大きなファイル・非テキストの除外数を返し、
-合計超過時は範囲を狭めるようエラーにします。Git がない場合は通常のディレクトリ走査に
-切り替わるため `.gitignore` の規則は使われず、組み込み除外と `exclude` が適用されます。
-シンボリックリンクは入力・出力とも拒否します。
-read は 1 文書 256 KB、合計 8 MB が上限で、超過時は対象の選択が必要です。
-read は一時状態も作成せず、同期中または読み出し中の文書変更を検出した場合は再実行を求めます。
+Only UTF-8 text is supported. Limits are 256 KB per file, 8 MB of collected
+sources in total, and 32 MB for context. The CLI reports the number of large and
+non-text files excluded; exceeding the total limit produces an error asking you
+to narrow the scope. Without Git, collection falls back to ordinary directory
+traversal: `.gitignore` rules are not applied, but built-in exclusions and
+`exclude` settings still apply. Symbolic links are rejected for both input and
+output.
 
-すべての文書を検査してからファイル単位の atomic replace で保存します。
-通常の書き込みエラーは変更済みファイルを復元します。プロセス強制終了に対する
-複数ファイル全体の原子性や、外部プロセスによる同時編集の完全な隔離は提供しません。
+The `read` command allows up to 256 KB per document and 8 MB in total. Select
+fewer documents if these limits are exceeded. It creates no temporary state and
+asks you to retry if synchronization is in progress or documents change while
+being read.
 
-## 開発・検証
+All documents are validated before they are saved using atomic replacement of
+individual files. Ordinary write errors trigger restoration of files already
+changed. Atomicity across multiple files in the event of forced process
+termination, and complete isolation from concurrent edits by external processes,
+are not provided.
+
+## Development and validation
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-標準ライブラリのみで実行できます。Spec Kit が PATH にある場合は、Codex / Claude / Gemini の
-実際のローカルインストール、両コマンド・hook 登録、STRIDE 検出、specs なしの CLI 保存・読み出しも
-検証します。エージェントによる実際の推論・hook 自動実行は、このテストの対象外です。
+The tests run with the Python standard library only. If Spec Kit is on `PATH`,
+they also verify actual local installation for Codex, Claude, and Gemini;
+registration of both commands and hooks; STRIDE discovery; and CLI saving and
+reading without a `specs/` directory. Actual agent reasoning and automatic hook
+execution are outside the scope of these tests.
 
-設計根拠: [Spec Kit Extension API](https://github.github.com/spec-kit/extensions/api.html)。
-文書ではなくコードに基づく現状は [memory spec](.specify/memory/spec.md) と
-[memory plan](.specify/memory/plan.md) にまとめています。
+Design reference: [Spec Kit Extension API](https://github.github.com/spec-kit/extensions/api.html).
+The current state, derived from code rather than documentation, is summarized in
+the [memory spec](.specify/memory/spec.md) and
+[memory plan](.specify/memory/plan.md).
