@@ -1,3 +1,17 @@
+# New in 2.0.1:
+
++ Improvements:
+    + Keep memory understandable without the specs directory by summarizing supplementary intent and its implementation status, citing spec evidence by ID only, and omitting spec source paths from evidence references. [4715bab]
++ Removals:
+    + None.
++ Additions:
+    + None.
++ Fixes:
+    + Reject specs file paths and links in drafts and final documents, including preserved handwritten text, before saving memory. Handwritten references must be revised manually. [4715bab]
+    + Update the STRIDE generator example and Plugin API documentation to cite spec evidence without source paths. [4715bab]
+
+https://github.com/titsuki/speckit-memory/tree/2.0.1
+
 # New in 2.0.0:
 
 + Improvements:
