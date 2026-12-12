@@ -1,3 +1,17 @@
+# New in 2.0.2:
+
++ Improvements:
+    + Automatically load memory before planning and implementation by registering `speckit.memory.read` with the `before_plan` and `before_implement` hooks. Each hook can be disabled in the target project's `.specify/extensions.yml`; manual reading remains available. [4a0bc76]
+    + Update the README, Plugin API documentation, and memory documents to describe automatic reading and hook configuration. [4a0bc76]
++ Removals:
+    + None.
++ Additions:
+    + Verify enabled, mandatory read hook registration in installation tests for Codex, Claude, and Gemini, and in the upgrade test. [4a0bc76]
++ Fixes:
+    + Remove misleading migration notes about commands and aliases that were never included in a release. [4340514]
+
+https://github.com/titsuki/speckit-memory/tree/2.0.2
+
 # New in 2.0.1:
 
 + Improvements:
