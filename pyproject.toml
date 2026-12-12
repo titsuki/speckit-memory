@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "speckit-memory"
+version = "0.2.0"
+description = "Code-first, privacy-filtered memory bank synchronization for Spec Kit"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+speckit-memory = "speckit_memory.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["speckit_memory*"]

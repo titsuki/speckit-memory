@@ -1,0 +1,29 @@
+schema_version: "1.0"
+extension:
+  id: memory
+  name: Spec Kit Memory
+  version: "0.2.0"
+  description: Synchronize and read a privacy-filtered memory bank with declarative document plugins
+requires:
+  speckit_version: ">=1.0.4,<2.0.0"
+  tools:
+    - name: python3
+      version: ">=3.11"
+      required: true
+provides:
+  commands:
+    - name: speckit.memory.sync
+      file: commands/sync.md
+      description: Synchronize the memory bank from sanitized code and optional specs
+      aliases:
+        - speckit-memory-sync
+    - name: speckit.memory.read
+      file: commands/read.md
+      description: Load sanitized memory bank knowledge as development context
+      aliases:
+        - speckit-memory-read
+hooks:
+  after_implement:
+    command: speckit.memory.sync
+    optional: false
+    description: Refresh memory from the implemented code

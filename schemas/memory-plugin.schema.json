@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:speckit-memory:plugin:1.0",
+  "title": "Spec Kit Memory document plugin v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "documents"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+$", "not": {"const": "core"}},
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target", "instructions"],
+        "properties": {
+          "target": {"type": "string", "pattern": "^[a-zA-Z0-9_./-]+\\.md$"},
+          "instructions": {"type": "string", "minLength": 1},
+          "sources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "default": ["**/*"]}
+        }
+      }
+    }
+  },
+  "$comment": "Runtime additionally rejects traversal, symlinks, dot components, unsafe names, constitution.md, duplicate IDs/targets, reserved targets, private data in names/globs, and missing or non-UTF-8 instruction files."
+}

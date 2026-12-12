@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "id": "stride",
+  "documents": [
+    {
+      "target": "threat-modeling-stride.md",
+      "instructions": "instructions/stride.md",
+      "sources": ["**/*"]
+    }
+  ]
+}

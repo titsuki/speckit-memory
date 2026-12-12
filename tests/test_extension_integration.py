@@ -1,0 +1,121 @@
+"""Optional real Spec Kit smoke tests. No coding agent or network is invoked."""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+@unittest.skipUnless(shutil.which("specify"), "Spec Kit CLI is not installed")
+class ExtensionIntegrationTests(unittest.TestCase):
+    def test_upgrade_removes_old_alias_and_registers_read_hook(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            root = base / "project"
+            root.mkdir()
+            old = base / "old-extension"
+            (old / "commands").mkdir(parents=True)
+            (old / "commands/sync.md").write_text("---\ndescription: Previous sync command\n---\nOld command.")
+            (old / "extension.yml").write_text('''schema_version: "1.0"
+extension:
+  id: memory
+  name: Spec Kit Memory
+  version: "0.1.0"
+  description: Previous version
+requires:
+  speckit_version: ">=1.0.4,<2.0.0"
+provides:
+  commands:
+    - name: speckit.memory.sync
+      file: commands/sync.md
+      aliases: [memory, speckit-memory]
+''')
+
+            def run(*command):
+                result = subprocess.run(command, cwd=root, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                return result.stdout
+
+            run("specify", "init", "--here", "--non-interactive", "--integration", "codex", "--ignore-agent-tools")
+            run("specify", "extension", "add", str(old), "--dev")
+            self.assertTrue((root / ".agents/skills/speckit-memory/SKILL.md").is_file())
+            run("specify", "extension", "add", str(repo), "--dev", "--force")
+            self.assertFalse((root / ".agents/skills/speckit-memory/SKILL.md").exists())
+            self.assertTrue((root / ".agents/skills/speckit-memory-sync/SKILL.md").is_file())
+            self.assertTrue((root / ".agents/skills/speckit-memory-read/SKILL.md").is_file())
+
+            reader = base / "reader-extension"
+            reader.mkdir()
+            (reader / "extension.yml").write_text('''schema_version: "1.0"
+extension:
+  id: reader
+  name: Memory Read Hook
+  version: "0.1.0"
+  description: Load memory before planning
+requires:
+  speckit_version: ">=1.0.4,<2.0.0"
+provides: {}
+hooks:
+  before_plan:
+    command: speckit.memory.read
+    optional: false
+''')
+            run("specify", "extension", "add", str(reader), "--dev")
+            hooks = (root / ".specify/extensions.yml").read_text()
+            self.assertIn("before_plan:", hooks)
+            self.assertIn("command: speckit.memory.read", hooks)
+
+    def test_install_alias_hooks_plugin_and_code_only_commit(self):
+        repo = Path(__file__).resolve().parents[1]
+        for integration in ("codex", "claude", "gemini"):
+            with self.subTest(integration=integration), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+
+                def run(*command):
+                    result = subprocess.run(command, cwd=root, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    return result.stdout
+
+                run("specify", "init", "--here", "--non-interactive", "--integration", integration, "--ignore-agent-tools")
+                constitution = root / ".specify/memory/constitution.md"
+                previous = constitution.read_bytes()
+                run("specify", "extension", "add", str(repo), "--dev")
+                run("specify", "extension", "add", str(repo / "examples/stride-extension"), "--dev")
+                skills = list(root.rglob("SKILL.md"))
+                if integration == "gemini":
+                    self.assertTrue((root / ".gemini/commands/speckit-memory-sync.toml").is_file())
+                    self.assertTrue((root / ".gemini/commands/speckit-memory-read.toml").is_file())
+                    self.assertFalse((root / ".gemini/commands/speckit-memory.toml").exists())
+                else:
+                    self.assertTrue(any(p.parent.name == "speckit-memory-sync" for p in skills))
+                    self.assertTrue(any(p.parent.name == "speckit-memory-read" for p in skills))
+                    self.assertFalse(any(p.parent.name == "speckit-memory" for p in skills))
+                hooks = (root / ".specify/extensions.yml").read_text()
+                self.assertIn("after_implement:", hooks)
+                self.assertIn("after_plan:", hooks)
+                self.assertIn("command: speckit.memory.sync", hooks)
+                self.assertIn("command: speckit.stride.refresh", hooks)
+                (root / "app.py").write_text('def greet():\n    return "Hello"\n')
+                runtime = str(root / ".specify/extensions/memory/scripts/speckit_memory.py")
+                missing = json.loads(run(sys.executable, runtime, "read"))
+                self.assertEqual(missing["documents"], [])
+                self.assertEqual(len(missing["missing"]), 3)
+                prepared = json.loads(run(sys.executable, runtime, "prepare"))
+                self.assertEqual(set(prepared["documents"]), {"spec.md", "plan.md", "threat-modeling-stride.md"})
+                context = json.loads((root / prepared["context"]).read_text())
+                for doc in context["documents"]:
+                    path = root / prepared["drafts"] / doc["target"]
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("# Observed behavior\n\nGreeting " + doc["evidence"][0])
+                json.loads(run(sys.executable, runtime, "commit", "--run", prepared["run"], "--check"))
+                result = json.loads(run(sys.executable, runtime, "commit", "--run", prepared["run"]))
+                self.assertEqual(len(result["written"]), 3)
+                knowledge = json.loads(run(sys.executable, runtime, "read"))
+                self.assertEqual({d["target"] for d in knowledge["documents"]}, set(prepared["documents"]))
+                self.assertEqual(knowledge["missing"], [])
+                self.assertEqual(constitution.read_bytes(), previous)
+                self.assertFalse((root / "specs").exists())

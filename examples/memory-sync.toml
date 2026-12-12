@@ -1,0 +1,4 @@
+# Copy to .specify/memory-sync.toml. Patterns are project-relative shell globs.
+exclude = ["fixtures/**", "deploy/**", "*.tfvars", "**/*.tfvars"]
+# Put actual private strings ONLY in ignored .specify/memory-sync/local.toml:
+# redact_literals = ["private account", "private endpoint", "person name"]
