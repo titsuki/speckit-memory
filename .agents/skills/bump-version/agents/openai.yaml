@@ -1,0 +1,4 @@
+interface:
+  display_name: "Release Spec Kit Memory"
+  short_description: "Prepare, review and release a Spec Kit Memory version"
+  default_prompt: "Use $bump-version to prepare the next Spec Kit Memory release for review."

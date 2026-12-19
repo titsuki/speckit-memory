@@ -272,6 +272,18 @@ The current state, derived from code rather than documentation, is summarized in
 the [memory spec](.specify/memory/spec.md) and
 [memory plan](.specify/memory/plan.md).
 
+## Releases
+
+Maintainers can use the [`$bump-version` skill](.agents/skills/bump-version/SKILL.md)
+to prepare a release. For example, `$bump-version prepare 2.0.4` updates the
+extension manifest, Python package metadata, runtime version and [changelog](CHANGELOG.md)
+on the `bump-2.0.4` branch. Run `python3 .agents/skills/bump-version/scripts/release.py check`
+to verify that the versions match.
+
+Local preparation needs no credentials. For remote writes, follow the
+[release instructions](.agents/skills/bump-version/SKILL.md#release-credentials)
+and supply `SPECKIT_MEMORY_RELEASE_TOKEN` only to the process making the request.
+
 ## License
 
 This project is licensed under the Apache License, Version 2.0.
