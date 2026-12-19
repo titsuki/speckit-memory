@@ -1,3 +1,16 @@
+# New in 2.0.4:
+
++ Improvements:
+    + None.
++ Removals:
+    + None.
++ Additions:
+    + Add the `$bump-version` skill for maintainers to update and verify the extension, Python package, and runtime versions together with the changelog. The skill is excluded from extension installations. [cbd59bc]
++ Fixes:
+    + None.
+
+https://github.com/titsuki/speckit-memory/tree/2.0.4
+
 # New in 2.0.3:
 
 This release is identical to 2.0.2 in functionality and behavior. It only corrects
