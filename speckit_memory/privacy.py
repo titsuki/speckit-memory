@@ -6,6 +6,10 @@ import socket
 from pathlib import Path
 
 REDACTED = "[REDACTED]"
+OPAQUE_TOKEN = re.compile(
+    r"(?<![\w])(?=[A-Za-z0-9_+/=-]{32,}(?![\w]))"
+    r"(?=[A-Za-z0-9_+/=-]*[A-Za-z])(?=[A-Za-z0-9_+/=-]*\d)[A-Za-z0-9_+/=-]{32,}"
+)
 
 
 class Privacy:
@@ -28,15 +32,26 @@ class Privacy:
             re.compile(r"\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|dev|app|cloud|jp|co\.jp)\b", re.I),
             re.compile(r"(?<![\w])(?:\+\d(?:[ -]?\d){7,14}|0\d{1,3}-\d{1,4}-\d{3,4}|0\d{9,10})(?!\d)"),
             re.compile(r"\b\d{12}\b"),  # cloud account IDs
-            re.compile(r"(?<![\w])(?=[A-Za-z0-9_+/=-]{32,}(?![\w]))(?=[A-Za-z0-9_+/=-]*[A-Za-z])(?=[A-Za-z0-9_+/=-]*\d)[A-Za-z0-9_+/=-]{32,}"),
         ]
 
-    def clean(self, value: str) -> str:
+    def _clean_known(self, value: str) -> str:
         for literal in self.literals:
             value = value.replace(literal, REDACTED)
         for pattern in self.patterns:
             value = pattern.sub(REDACTED, value)
         return value
+
+    def clean(self, value: str) -> str:
+        return OPAQUE_TOKEN.sub(REDACTED, self._clean_known(value))
+
+    def safe_source_path(self, name: str) -> bool:
+        if not name.startswith("specs/"):
+            return self.safe(name)
+        # Spec evidence is cited by ID only. Keep full-path checks for known
+        # patterns and literals, but don't join directories into a base64 token.
+        return self._clean_known(name) == name and not any(
+            OPAQUE_TOKEN.search(part) for part in name.split("/")
+        )
 
     def safe(self, value: str) -> bool:
         return self.clean(value) == value

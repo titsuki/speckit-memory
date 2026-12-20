@@ -65,6 +65,35 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(kinds["src/app.py"], "code")
         self.assertEqual(kinds["specs/001-feature/spec.md"], "spec")
 
+    def test_long_spec_paths_reach_plugins_without_exposing_paths_in_memory(self):
+        paths = ["specs/003-current-implementation/design-review.en.md",
+                 "specs/042-inventory-search/contracts/order-status.md"]
+        for path in paths:
+            self.write(path, "Review " + "a1" * 20)
+        self.plugin(sources=["specs/**/*.md"])
+        run, ctx = self.prepared()
+        plugin = next(doc for doc in ctx["documents"] if doc["plugin"] == "stride")
+        specs = [s for s in ctx["sources"] if s["id"] in plugin["evidence"]]
+        self.assertEqual([s["path"] for s in specs], paths)
+        for source in specs:
+            self.assertEqual(source["kind"], "spec")
+            self.assertEqual(source["content"], "Review [REDACTED]")
+        core.commit(self.root, run["run"])
+        saved = (self.root / core.MEMORY / plugin["target"]).read_text()
+        self.assertIn(specs[0]["id"], saved)
+        self.assertNotIn("specs/", saved)
+
+    def test_long_spec_paths_still_respect_sensitive_names_and_exclusions(self):
+        base = "specs/042-inventory-search/"
+        self.write(".specify/memory-sync.toml", 'exclude = ["specs/*/excluded.md"]')
+        self.write(f"{core.STATE}/local.toml", 'redact_literals = ["search/private"]')
+        for name in ("excluded.md", "private.md", "sk-" + "x" * 18 + ".md",
+                     "a1" * 20 + ".md", "home/person/notes.md"):
+            self.write(base + name, "DO_NOT_COLLECT")
+        self.write("misc/042-inventory-search/contracts/order-status.md", "DO_NOT_COLLECT")
+        _, ctx = self.prepared()
+        self.assertEqual([s["path"] for s in ctx["sources"]], ["src/app.py"])
+
     def test_spec_intent_is_saved_without_source_paths(self):
         self.write("specs/001-feature/spec.md", "The greeting shall be localized.")
         run, ctx = self.prepared()

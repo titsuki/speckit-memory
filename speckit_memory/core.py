@@ -278,7 +278,7 @@ def collect(root: Path, privacy: Privacy, exclude):
             continue
         if (any(p.startswith(".") or p in DENIED_DIRS for p in parts[:-1]) or file.startswith(".")
                 or file.lower() in DENIED_FILES or file.lower().startswith((".env", "secrets.", "credentials."))
-                or Path(file).suffix.lower() in DENIED_SUFFIXES or matches(name, exclude) or not privacy.safe(name)):
+                or Path(file).suffix.lower() in DENIED_SUFFIXES or matches(name, exclude) or not privacy.safe_source_path(name)):
             skipped["excluded"] += 1
             continue
         try:

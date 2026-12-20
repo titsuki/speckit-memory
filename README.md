@@ -170,6 +170,10 @@ agent and generators are instructed to use only masked material from collection.
   account details and similar information, email addresses, common phone number
   formats, URLs, some domains, IP addresses, local absolute paths, and the current
   user's username and hostname, among other values.
+- For source paths under `specs/`, checks each directory and filename separately
+  for long opaque tokens. This keeps numbered feature paths eligible even when
+  their combined length exceeds the token threshold. Known patterns and custom
+  redactions still apply to the full path. File contents use the usual filters.
 - Rechecks generated content and final documents. Nothing is saved if validation
   fails, targets are missing, evidence IDs are fabricated, or sources have changed.
 - Discovers plugins without executing them. The explicit `generate` stage runs
