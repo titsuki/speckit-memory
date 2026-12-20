@@ -1,3 +1,16 @@
+# New in 2.0.5:
+
++ Improvements:
+    + None.
++ Removals:
+    + None.
++ Additions:
+    + None.
++ Fixes:
+    + Fix a bug that excluded numbered feature files under `specs/` when the full path looked like a long token. Token detection now checks each directory and filename separately. Known patterns and custom redactions still apply to the full path, and file contents use the same filters as before. [02f75d3]
+
+https://github.com/titsuki/speckit-memory/tree/2.0.5
+
 # New in 2.0.4:
 
 + Improvements:

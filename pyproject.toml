@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "speckit-memory"
-version = "2.0.4"
+version = "2.0.5"
 description = "Code-first, privacy-filtered memory bank synchronization for Spec Kit"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
